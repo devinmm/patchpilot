@@ -1,0 +1,26 @@
+[Unit]
+Description=PatchPilot Web Dashboard
+After=network.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+User=patchpilot
+Group=patchpilot
+WorkingDirectory=/opt/patchpilot/web
+ExecStart=/usr/bin/node /opt/patchpilot/web/server.js
+Restart=always
+RestartSec=5
+
+# Environment
+Environment=NODE_ENV=production
+Environment=PATCHPILOT_PORT=7070
+Environment=PATCHPILOT_LOG_FILE=/var/log/patchpilot/runs.jsonl
+Environment=PATCHPILOT_BIN_DIR=/opt/patchpilot/bin
+Environment=PATCHPILOT_TRIGGER_DIR=/var/run/patchpilot
+
+# Allow writing the trigger file and logs
+ReadWritePaths=/var/log/patchpilot /var/run/patchpilot
+
+[Install]
+WantedBy=multi-user.target

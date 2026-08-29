@@ -1,0 +1,20 @@
+# Node
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# Runtime data (never commit logs or trigger files)
+*.log
+*.jsonl
+/var/
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local overrides
+.env
+*.local

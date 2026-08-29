@@ -1,0 +1,13 @@
+[Unit]
+Description=PatchPilot — Watch for web-triggered patch runs
+After=patchpilot-web.service
+
+[Path]
+# PathModified fires on ANY change inside the directory (new file, modified file).
+# The web server writes a unique timestamped file per trigger.
+PathModified=/var/run/patchpilot
+MakeDirectory=true
+DirectoryMode=0775
+
+[Install]
+WantedBy=multi-user.target

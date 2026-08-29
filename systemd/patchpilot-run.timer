@@ -1,0 +1,17 @@
+[Unit]
+Description=PatchPilot — Scheduled patch run
+Requires=patchpilot-trigger.service
+
+[Timer]
+# Default: every Sunday at 03:00 local time
+# Examples:
+#   Daily at 2am:        OnCalendar=*-*-* 02:00:00
+#   Weekdays at 11pm:    OnCalendar=Mon..Fri 23:00:00
+#   First of month 4am:  OnCalendar=*-*-01 04:00:00
+OnCalendar=Sun *-*-* 03:00:00
+RandomizedDelaySec=300
+Persistent=true
+Unit=patchpilot-trigger.service
+
+[Install]
+WantedBy=timers.target

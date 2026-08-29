@@ -1,0 +1,23 @@
+[Unit]
+Description=PatchPilot — Execute triggered patch run
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+
+# Find the newest trigger file, read its args, delete ALL trigger files, run
+ExecStart=/bin/bash -c '\
+  TRIGGER=$(ls -t /var/run/patchpilot/trigger-* 2>/dev/null | head -1); \
+  ARGS=""; \
+  if [[ -n "$TRIGGER" ]]; then \
+    ARGS=$(cat "$TRIGGER" 2>/dev/null || true); \
+    rm -f /var/run/patchpilot/trigger-*; \
+  fi; \
+  exec /opt/patchpilot/bin/patch-runner.sh $ARGS'
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=patchpilot
+TimeoutStartSec=1800
