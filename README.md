@@ -127,7 +127,7 @@ sudo systemctl daemon-reload && sudo systemctl restart patchpilot-web
 
 The web server runs unprivileged and never calls `sudo`. To request a run it writes a timestamped file to `/var/run/patchpilot/`. A systemd path unit watches that directory and launches the trigger service, which runs as root. The web process can request a run but cannot control what runs — the command is fixed in the unit file.
 
-This design also sidesteps `sudo-rs` (shipped on Ubuntu 24.04+), which behaves differently from traditional sudo when invoked from a daemon with no TTY.
+This design also avoids depending on how `sudo` is implemented. Ubuntu 25.10 and later use `sudo-rs` by default, and versions before 0.2.13 don't support a wildcard in a sudoers rule's command arguments.
 
 ---
 
