@@ -121,6 +121,8 @@ sudo systemctl daemon-reload && sudo systemctl restart patchpilot-web
 | `patchpilot-trigger.service` | `root` | Executes `patch-runner.sh` |
 | `patchpilot-run.timer` | — | Scheduled runs |
 
+`systemd/patchpilot.tmpfiles.conf` is installed to `/etc/tmpfiles.d/` and recreates `/run/patchpilot/` at boot. `/var/run` is a link to `/run`, which is cleared on every restart.
+
 ### How privilege escalation works
 
 The web server runs unprivileged and never calls `sudo`. To request a run it writes a timestamped file to `/var/run/patchpilot/`. A systemd path unit watches that directory and launches the trigger service, which runs as root. The web process can request a run but cannot control what runs — the command is fixed in the unit file.
