@@ -121,10 +121,14 @@ main() {
     return 0
   fi
 
-  local containers=()
-  while IFS='|' read -r cid cname image; do
-    [[ -n "$cid" ]] && containers+=( "$cid|$cname|$image" )
-  done < <(docker ps --format '{{.ID}}|{{.Names}}|{{.Image}}' 2>/dev/null || true)
+  # Take the image name from the container's config. `docker ps` shows a bare
+  # image ID once the tag has moved to a newer image, and an ID can't be pulled.
+  local containers=() cid cname image
+  while IFS='|' read -r cid cname; do
+    [[ -n "$cid" ]] || continue
+    image=$(docker inspect "$cid" --format '{{.Config.Image}}' 2>/dev/null || true)
+    [[ -n "$image" ]] && containers+=( "$cid|$cname|$image" )
+  done < <(docker ps --format '{{.ID}}|{{.Names}}' 2>/dev/null || true)
 
   if [[ ${#containers[@]} -eq 0 ]]; then
     emit INFO "No running containers found"
@@ -134,7 +138,7 @@ main() {
 
   emit INFO "Found ${#containers[@]} running container(s)"
 
-  local checked=0 updated=0 failed=0
+  local checked=0 updated=0 failed=0 available=0
   local results_json="["
   local total=${#containers[@]}
 
@@ -145,28 +149,36 @@ main() {
     emit INFO "Checking ${cname} (${image})"
     echo "→ Checking ${cname}…"
 
-    local old_id new_id pull_output container_status="up-to-date"
+    local running_id latest_id pull_output pull_ok="true" container_status="up-to-date"
 
-    old_id=$(docker image inspect "$image" --format '{{.Id}}' 2>/dev/null || echo "")
-    pull_output=$(docker pull "$image" 2>&1) || true
-    new_id=$(docker image inspect "$image" --format '{{.Id}}' 2>/dev/null || echo "")
+    pull_output=$(docker pull "$image" 2>&1) || pull_ok="false"
 
     echo "  pull: $(echo "$pull_output" | tail -1)"
 
+    # Compare the image the container is running with the one its tag now points
+    # to. Comparing the tag before and after the pull misses any image that an
+    # earlier dry run already downloaded.
+    running_id=$(docker inspect "$cid" --format '{{.Image}}' 2>/dev/null || echo "")
+    latest_id=$(docker image inspect "$image" --format '{{.Id}}' 2>/dev/null || echo "")
+
     local update_found="false"
-    if ! echo "$pull_output" | grep -q "Image is up to date"; then
-      if [[ -n "$old_id" && -n "$new_id" && "$old_id" != "$new_id" ]]; then
-        update_found="true"
-        container_status="update-available"
-        emit INFO "Update found for ${cname}"
-        echo "  ✔ Update available for ${cname}"
-      fi
+    if [[ "$pull_ok" != "true" ]]; then
+      emit WARN "Could not pull ${image}; ${cname} was not checked for updates"
+      echo "  ⚠ could not pull ${image}, skipping ${cname}"
+    elif [[ -n "$running_id" && -n "$latest_id" && "$running_id" != "$latest_id" ]]; then
+      update_found="true"
+      container_status="update-available"
+      emit INFO "Update found for ${cname}"
+      echo "  ✔ Update available for ${cname}"
     else
       echo "  ✓ ${cname} is up to date"
     fi
 
     if [[ "$update_found" == "true" ]]; then
-      if recreate_container "$cid" "$cname" "$image"; then
+      if [[ "$DRY_RUN" == "true" ]]; then
+        available=$(( available + 1 ))
+        recreate_container "$cid" "$cname" "$image"
+      elif recreate_container "$cid" "$cname" "$image"; then
         updated=$(( updated + 1 ))
         container_status="updated"
         emit INFO "Successfully updated: ${cname}"
@@ -191,6 +203,7 @@ main() {
   fi
 
   local overall_status="up-to-date"
+  [[ $available -gt 0 ]] && overall_status="update-available"
   [[ $updated -gt 0 && $failed -eq 0 ]] && overall_status="updated"
   [[ $updated -gt 0 && $failed -gt 0 ]] && overall_status="partial-failure"
   [[ $updated -eq 0 && $failed -gt 0 ]] && overall_status="failed"

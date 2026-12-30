@@ -50,7 +50,7 @@ The installer creates a `patchpilot` service account, deploys to `/opt/patchpilo
 | **Run History** | Paginated table of all runs — click a row to expand full details |
 | **Containers** | Live view of running Docker containers |
 
-The **Run Now** button triggers an immediate run. Choose scope and optionally enable dry-run mode to check for updates without applying them.
+The **Run Now** button triggers an immediate run. Choose scope and optionally enable dry-run mode to check for updates without applying them. A dry run still downloads newer container images so that it can compare them, but it doesn't touch the running containers.
 
 ### Command line
 
