@@ -97,12 +97,11 @@ chown root:"$SERVICE_USER" "${LOG_DIR}/runs.jsonl"
 chmod 660 "${LOG_DIR}/runs.jsonl"
 ok "Log directory ready"
 
-# Create trigger directory — web server writes here to signal a run
-TRIGGER_DIR="/var/run/patchpilot"
-info "Creating trigger directory ${TRIGGER_DIR}…"
-mkdir -p "$TRIGGER_DIR"
-chown root:"$SERVICE_USER" "$TRIGGER_DIR"
-chmod 775 "$TRIGGER_DIR"
+# Create trigger directory — web server writes here to signal a run.
+# It lives under /run, which is cleared at boot, so tmpfiles.d recreates it.
+info "Creating trigger directory /run/patchpilot…"
+install -m 644 "${SCRIPT_DIR}/systemd/patchpilot.tmpfiles.conf" /etc/tmpfiles.d/patchpilot.conf
+systemd-tmpfiles --create /etc/tmpfiles.d/patchpilot.conf
 ok "Trigger directory ready"
 
 # ── systemd units ─────────────────────────────────────────────────

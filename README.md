@@ -50,7 +50,7 @@ The installer creates a `patchpilot` service account, deploys to `/opt/patchpilo
 | **Run History** | Paginated table of all runs — click a row to expand full details |
 | **Containers** | Live view of running Docker containers |
 
-The **Run Now** button triggers an immediate run. Choose scope and optionally enable dry-run mode to check for updates without applying them.
+The **Run Now** button triggers an immediate run. Choose scope and optionally enable dry-run mode to check for updates without applying them. A dry run still downloads newer container images so that it can compare them, but it doesn't touch the running containers.
 
 ### Command line
 
@@ -121,11 +121,13 @@ sudo systemctl daemon-reload && sudo systemctl restart patchpilot-web
 | `patchpilot-trigger.service` | `root` | Executes `patch-runner.sh` |
 | `patchpilot-run.timer` | — | Scheduled runs |
 
+`systemd/patchpilot.tmpfiles.conf` is installed to `/etc/tmpfiles.d/` and recreates `/run/patchpilot/` at boot. `/var/run` is a link to `/run`, which is cleared on every restart.
+
 ### How privilege escalation works
 
 The web server runs unprivileged and never calls `sudo`. To request a run it writes a timestamped file to `/var/run/patchpilot/`. A systemd path unit watches that directory and launches the trigger service, which runs as root. The web process can request a run but cannot control what runs — the command is fixed in the unit file.
 
-This design also sidesteps `sudo-rs` (shipped on Ubuntu 24.04+), which behaves differently from traditional sudo when invoked from a daemon with no TTY.
+This design also avoids depending on how `sudo` is implemented. Ubuntu 25.10 and later use `sudo-rs` by default, and versions before 0.2.13 don't support a wildcard in a sudoers rule's command arguments.
 
 ---
 

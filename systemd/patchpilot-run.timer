@@ -1,6 +1,5 @@
 [Unit]
 Description=PatchPilot — Scheduled patch run
-Requires=patchpilot-trigger.service
 
 [Timer]
 # Default: every Sunday at 03:00 local time
